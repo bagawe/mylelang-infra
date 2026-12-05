@@ -215,7 +215,9 @@ CADDY_EMAIL=admin@mylelang.id
 NEXT_PUBLIC_APP_URL=https://dev.mylelang.id
 NEXT_PUBLIC_API_BASE_URL=https://dev.mylelang.id/api/v1
 NEXT_PUBLIC_WS_URL=https://api.dev.mylelang.id
+NEXT_PUBLIC_DATA_SOURCE=api
 CORS_ORIGINS=https://dev.mylelang.id
+WEB_APP_URL=https://dev.mylelang.id
 
 POSTGRES_PASSWORD=<password-kuat>
 DATABASE_URL=postgresql://mylelang:<password-kuat>@postgres:5432/mylelang?schema=public
@@ -263,7 +265,29 @@ Seed data pertama kali (regions + synthetic):
 docker compose --env-file env/dev.env run --rm seed
 ```
 
+Akun demo per role (opsional, untuk uji login). `--build` wajib jika image
+belum pernah di-rebuild setelah script baru masuk `package.json`:
 
+```sh
+docker compose --env-file env/dev.env run --rm --build \
+  -e DEMO_SEED_PASSWORD='your-synthetic-password' \
+  seed-users
+```
+
+Lengkapi identitas/bank/org demo agar uji jual–beli–review tidak tertahan di profil
+(setelah `seed-users`). Pakai helper (rebuild + verifikasi script di image):
+
+```sh
+./scripts/seed-demo-ready.sh
+# atau:
+# DEMO_SEED_PULL=1 ./scripts/seed-demo-ready.sh
+# atau:
+# docker compose --env-file env/dev.env run --rm --build seed-demo-ready
+```
+
+> `Missing script: db:seed:demo-ready` = image API masih build lama. `git pull`
+> saja tidak cukup; harus `build` ulang (helper di atas, atau `./scripts/deploy.sh`).
+> `db:seed:users` bisa tetap jalan di image lama karena script itu sudah ada lebih dulu.
 
 ### G. Mint service key untuk web BFF
 
@@ -819,11 +843,14 @@ Kalau `NEXT_PUBLIC_*` berubah, **wajib rebuild** web (`./scripts/deploy.sh`).
 | Sertifikat Caddy gagal | DNS ke IP VPS? Proxy Cloudflare abu-abu? Port 80 terbuka? |
 | Web 502 / `web:3003 connection refused` | Web listen port salah — pastikan compose override `PORT=3003` untuk service web |
 | Browser hit `localhost:3003/api` | Rebuild web setelah fix `NEXT_PUBLIC_*` (di-bake saat build) |
+| Login web: email/password salah, curl API OK | Web masih mode dummy. Set `NEXT_PUBLIC_DATA_SOURCE=api`, pastikan ada di Dockerfile/compose build args, lalu rebuild web `--no-cache` |
+| Login web: layanan tidak tersedia | `API_KEY` web masih placeholder / tidak match service client di DB |
 | Upload stuck `QUARANTINED` | Tunggu ClamAV healthy |
 | OOM saat build | Swap 4 GB: `free -h` |
 | `TAILSCALE_IP is empty` di deploy | Isi `TAILSCALE_IP` di `env/dev.env` (`tailscale ip -4` atau `127.0.0.1`) |
 | Laptop tidak connect DB/MinIO | Tailscale up di kedua sisi? `TAILSCALE_IP` sudah di-set + `compose up -d postgres minio`? |
 | `ss` menunjukkan `0.0.0.0:5432` | `TAILSCALE_IP` kosong/salah — set IP lalu recreate postgres/minio |
+| `Missing script: db:seed:demo-ready` | Image backend belum di-rebuild setelah pull. Jalankan `./scripts/seed-demo-ready.sh` atau `docker compose … build api` |
 
 
 ---

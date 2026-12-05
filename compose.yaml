@@ -41,6 +41,7 @@ services:
         NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
         NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL}
         NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL}
+        NEXT_PUBLIC_DATA_SOURCE: ${NEXT_PUBLIC_DATA_SOURCE:-api}
     image: mylelang-web:dev
     restart: unless-stopped
     env_file:
@@ -115,11 +116,54 @@ services:
   #   docker compose --env-file env/dev.env run --rm seed
   seed:
     image: mylelang-backend:dev
+    build:
+      context: ../mylelangbackend
+      dockerfile: Dockerfile
     command: ["npm", "run", "db:seed"]
     env_file:
       - env/dev.env
     environment:
       NODE_ENV: development
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    profiles: ["tools"]
+
+  # Demo login personas (safe synthetic @mylelang.id). Requires DEMO_SEED_PASSWORD.
+  #   docker compose --env-file env/dev.env run --rm --build \
+  #     -e DEMO_SEED_PASSWORD='…' seed-users
+  seed-users:
+    image: mylelang-backend:dev
+    build:
+      context: ../mylelangbackend
+      dockerfile: Dockerfile
+    command: ["npm", "run", "db:seed:users"]
+    env_file:
+      - env/dev.env
+    environment:
+      NODE_ENV: development
+      ALLOW_COMPOSE_DEMO_SEED: "1"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    profiles: ["tools"]
+
+  # After seed-users: APPROVED identity/bank/org/credential/branch for market personas.
+  # Always pass --build so package.json + seed-demo-ready.ts from host enter the image.
+  #   docker compose --env-file env/dev.env run --rm --build seed-demo-ready
+  seed-demo-ready:
+    image: mylelang-backend:dev
+    build:
+      context: ../mylelangbackend
+      dockerfile: Dockerfile
+    command: ["npm", "run", "db:seed:demo-ready"]
+    env_file:
+      - env/dev.env
+    environment:
+      NODE_ENV: development
+      ALLOW_COMPOSE_DEMO_SEED: "1"
     depends_on:
       postgres:
         condition: service_healthy
