@@ -826,7 +826,8 @@ cd /opt/mylelang/mylelang-infra && ./scripts/deploy.sh
 
 | Yang diubah | Contoh | Perintah di VPS |
 | --- | --- | --- |
-| **Runtime** (API/worker/web server) | `API_KEY`, `GOOGLE_CLIENT_ID`, `WEB_APP_URL`, secrets, DB URL | `docker compose --env-file env/dev.env up -d --force-recreate api worker web` |
+| **Runtime** (API/worker/web server) | `API_KEY`, `GOOGLE_CLIENT_ID`, `WEB_APP_URL`, `BANK_INQUIRY_PROVIDER`, `API_CO_ID_KEY`, secrets, DB URL | `docker compose --env-file env/dev.env up -d --force-recreate api worker web` |
+| **Bank masters (api.co.id)** | Setelah set `BANK_INQUIRY_PROVIDER=api_co_id` + key | `docker compose --env-file env/dev.env run --rm api npm run db:sync-banks` lalu recreate `api` |
 | **`NEXT_PUBLIC_*` (browser)** | `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_DATA_SOURCE`, URL publik | **`./scripts/apply-dev-env.sh`** (rebuild web `--no-cache` + recreate) |
 | Campuran / tidak yakin | — | **`./scripts/apply-dev-env.sh`** |
 
