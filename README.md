@@ -218,6 +218,9 @@ NEXT_PUBLIC_WS_URL=https://api.dev.mylelang.id
 NEXT_PUBLIC_DATA_SOURCE=api
 CORS_ORIGINS=https://dev.mylelang.id
 WEB_APP_URL=https://dev.mylelang.id
+# Dibaca worker untuk tautan aktivasi/reset di email. Setelah ubah: recreate worker.
+#   docker compose --env-file env/dev.env up -d --force-recreate worker
+#   docker compose --env-file env/dev.env exec worker printenv WEB_APP_URL
 
 POSTGRES_PASSWORD=<password-kuat>
 DATABASE_URL=postgresql://mylelang:<password-kuat>@postgres:5432/mylelang?schema=public
@@ -817,13 +820,32 @@ Lalu di GitHub: **Actions → deploy-dev → Run workflow**.
 cd /opt/mylelang/mylelang-infra && ./scripts/deploy.sh
 ```
 
-Kalau hanya ubah `env/dev.env` (tanpa ubah `NEXT_PUBLIC_*`), cukup:
+### Setelah ubah `env/dev.env` (penting)
+
+`dev.env` punya dua jenis key. Salah pilih perintah = gejala “sudah diisi env tapi UI/API masih lama”.
+
+| Yang diubah | Contoh | Perintah di VPS |
+| --- | --- | --- |
+| **Runtime** (API/worker/web server) | `API_KEY`, `GOOGLE_CLIENT_ID`, `WEB_APP_URL`, secrets, DB URL | `docker compose --env-file env/dev.env up -d --force-recreate api worker web` |
+| **`NEXT_PUBLIC_*` (browser)** | `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_DATA_SOURCE`, URL publik | **`./scripts/apply-dev-env.sh`** (rebuild web `--no-cache` + recreate) |
+| Campuran / tidak yakin | — | **`./scripts/apply-dev-env.sh`** |
+
+Diagnosa cepat:
 
 ```sh
-docker compose --env-file env/dev.env up -d
+cd /opt/mylelang/mylelang-infra
+./scripts/check-public-env.sh
 ```
 
-Kalau `NEXT_PUBLIC_*` berubah, **wajib rebuild** web (`./scripts/deploy.sh`).
+- `IN_COMPOSE=no` → key ada di `dev.env` tapi **belum** di `compose.yaml` build args (tidak akan pernah masuk browser sampai compose diperbaiki + rebuild).
+- `WEB_BAKED:MISSING` → env sudah diisi, image web masih lama → jalankan `./scripts/apply-dev-env.sh`.
+
+Google Sign-In checklist:
+
+1. Isi `GOOGLE_CLIENT_ID` **dan** `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (nilai sama) di `env/dev.env`
+2. `./scripts/apply-dev-env.sh`
+3. Di Google Cloud Console → Authorized JavaScript origins: `https://dev.mylelang.id`
+4. Hard-refresh halaman login
 
 ---
 
@@ -844,6 +866,8 @@ Kalau `NEXT_PUBLIC_*` berubah, **wajib rebuild** web (`./scripts/deploy.sh`).
 | Web 502 / `web:3003 connection refused` | Web listen port salah — pastikan compose override `PORT=3003` untuk service web |
 | Browser hit `localhost:3003/api` | Rebuild web setelah fix `NEXT_PUBLIC_*` (di-bake saat build) |
 | Login web: email/password salah, curl API OK | Web masih mode dummy. Set `NEXT_PUBLIC_DATA_SOURCE=api`, pastikan ada di Dockerfile/compose build args, lalu rebuild web `--no-cache` |
+| Tombol Google “belum dikonfigurasi” padahal env sudah diisi | `NEXT_PUBLIC_*` belum ter-bake. Jalankan `./scripts/check-public-env.sh` lalu `./scripts/apply-dev-env.sh`. Pastikan key ada di `compose.yaml` `web.build.args` |
+| `printenv` di web ada `NEXT_PUBLIC_*` tapi tombol tetap disabled | Runtime env ≠ bake. Next memakai nilai saat **build**. Rebuild wajib |
 | Login web: layanan tidak tersedia | `API_KEY` web masih placeholder / tidak match service client di DB |
 | Upload stuck `QUARANTINED` | Tunggu ClamAV healthy |
 | OOM saat build | Swap 4 GB: `free -h` |

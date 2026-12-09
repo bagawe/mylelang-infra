@@ -36,6 +36,11 @@ update_repo "$ROOT/mylelangweb" "$APP_BRANCH"
 
 cd "$INFRA_DIR"
 COMPOSE=(docker compose --env-file env/dev.env -f compose.yaml)
+# shellcheck source=lib-public-env.sh
+source "$INFRA_DIR/scripts/lib-public-env.sh"
+
+log "Checking NEXT_PUBLIC_* are wired as web build args"
+assert_compose_covers_public_env "$ENV_FILE" "$INFRA_DIR/compose.yaml"
 
 log "Building images on host"
 "${COMPOSE[@]}" build
@@ -51,6 +56,12 @@ log "Applying database migrations"
 
 log "Rolling out app services"
 "${COMPOSE[@]}" up -d
+
+log "Verifying public env bake in web image"
+verify_web_public_bake "$ENV_FILE" || {
+  echo "WARN: web image missing expected NEXT_PUBLIC bake. Retry:"
+  echo "  ./scripts/apply-dev-env.sh"
+}
 
 log "Pruning dangling images"
 docker image prune -f >/dev/null || true
