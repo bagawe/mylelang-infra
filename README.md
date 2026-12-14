@@ -671,6 +671,7 @@ Lalu: `ssh mylelang-dev`.
 | `ss` = `0.0.0.0:5432` | `TAILSCALE_IP` kosong — set segera + recreate |
 | MinIO console blank / timeout | Pakai `http://` (bukan https) ke `:9001`; Tailscale Connected? |
 | App web/API error DB | Jangan ubah `DATABASE_URL` ke IP Tailscale — biarkan `@postgres:5432` |
+| Login/`INTERNAL_ERROR` setelah Tailscale blip; `idle in transaction` di `service_credentials` | Set `idle_in_transaction_session_timeout=15s` + `lock_timeout=5s` pada DB/role app; restart API. Detail: `mylelangbackend/docs/runbooks/postgres-session-timeouts.md` |
 | Actions SSH gagal setelah Tailscale | Jangan kunci UFW OpenSSH; `DEV_SSH_HOST` harus IP publik |
 
 ---
