@@ -1,0 +1,19 @@
+# Catatan server dev yang sedang hidup. Bukan secret aplikasi.
+# Salin ke env/vps.local (gitignored) dan perbarui setiap kali pindah VPS.
+# Prosedur lengkap: docs/pindah-vps.md
+
+PUBLIC_IP=
+SSH_USER=
+SSH_PORT=22
+# Private key SSH manusia + GitHub Actions. Jangan di-commit.
+SSH_IDENTITY=~/.ssh/mylelang-dev-vps
+
+# Private key VPS untuk git fetch ke GitHub. Salin dari VPS ke laptop setelah dibuat.
+GITHUB_DEPLOY_KEY=~/.ssh/mylelang_deploy
+
+# Isi setelah `tailscale ip -4`. Sebelum Tailscale terpasang, env/dev.env memakai 127.0.0.1.
+TAILSCALE_IP=
+
+APP_DOMAIN=dev.mylelang.id
+API_DOMAIN=api.dev.mylelang.id
+LAYOUT=/opt/mylelang

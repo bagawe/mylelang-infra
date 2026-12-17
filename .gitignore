@@ -1,6 +1,8 @@
-# Real secrets live only on the VPS. Commit only *.example files.
+# Secrets stay out of git. Canonical copy: laptop env/dev.env (also on the VPS).
+# Per-server notes (IP, SSH user) live in env/vps.local — see env/vps.local.example.
 env/*.env
 !env/*.env.example
+env/vps.local
 .DS_Store
 *.log
 backups/

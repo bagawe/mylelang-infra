@@ -5,6 +5,8 @@ Deployment/orchestration for **My Lelang** on a single development VPS
 Caddy terminates TLS; Postgres, Redis, MinIO and ClamAV run self-hosted in the
 same Compose stack.
 
+**Pindah VPS:** yang ikut pindah dan urutan setup ada di [docs/pindah-vps.md](docs/pindah-vps.md). Domain tetap `dev.mylelang.id` / `api.dev.mylelang.id`. Secret tidak di-commit.
+
 **Dev domains (current):**
 
 
@@ -215,7 +217,6 @@ CADDY_EMAIL=admin@mylelang.id
 NEXT_PUBLIC_APP_URL=https://dev.mylelang.id
 NEXT_PUBLIC_API_BASE_URL=https://dev.mylelang.id/api/v1
 NEXT_PUBLIC_WS_URL=https://api.dev.mylelang.id
-NEXT_PUBLIC_DATA_SOURCE=api
 CORS_ORIGINS=https://dev.mylelang.id
 WEB_APP_URL=https://dev.mylelang.id
 # Dibaca worker untuk tautan aktivasi/reset di email. Setelah ubah: recreate worker.
@@ -227,11 +228,12 @@ DATABASE_URL=postgresql://mylelang:<password-kuat>@postgres:5432/mylelang?schema
 
 OBJECT_STORAGE_SECRET_KEY=<password-kuat-minio>
 
-# Generate 4x terpisah: openssl rand -hex 32
+# Generate 5x terpisah: openssl rand -hex 32
 ACTIVATION_TOKEN_ENCRYPTION_KEY=<64-hex>
 MFA_ENCRYPTION_KEY=<64-hex>
 IDENTITY_ENCRYPTION_KEY=<64-hex>
 BANK_ACCOUNT_ENCRYPTION_KEY=<64-hex>
+TRANSACTION_PIN_PEPPER=<64-hex>
 ```
 
 `API_KEY` boleh placeholder dulu; di-mint setelah stack naik (langkah G).
@@ -243,7 +245,7 @@ Wajib ada `TAILSCALE_IP` (lihat [Tailscale](#tailscale-akses-postgres--minio)):
 TAILSCALE_IP=127.0.0.1
 ```
 
-Backup 4 encryption key di luar VPS. Kalau hilang, data terenkripsi tidak bisa dibaca.
+Backup 4 encryption key dan pepper PIN di luar VPS. Kalau encryption key hilang, data terenkripsi tidak bisa dibaca. Kalau pepper PIN hilang, hash PIN lama tidak bisa diverifikasi dan pengguna harus membuat PIN baru.
 
 ### F. First deploy
 
@@ -829,7 +831,7 @@ cd /opt/mylelang/mylelang-infra && ./scripts/deploy.sh
 | --- | --- | --- |
 | **Runtime** (API/worker/web server) | `API_KEY`, `GOOGLE_CLIENT_ID`, `WEB_APP_URL`, `BANK_INQUIRY_PROVIDER`, `API_CO_ID_KEY`, secrets, DB URL | `docker compose --env-file env/dev.env up -d --force-recreate api worker web` |
 | **Bank masters (api.co.id)** | Setelah set `BANK_INQUIRY_PROVIDER=api_co_id` + key | `docker compose --env-file env/dev.env run --rm api npm run db:sync-banks` lalu recreate `api` |
-| **`NEXT_PUBLIC_*` (browser)** | `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_DATA_SOURCE`, URL publik | **`./scripts/apply-dev-env.sh`** (rebuild web `--no-cache` + recreate) |
+| **`NEXT_PUBLIC_*` (browser)** | `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, URL publik | **`./scripts/apply-dev-env.sh`** (rebuild web `--no-cache` + recreate) |
 | Campuran / tidak yakin | — | **`./scripts/apply-dev-env.sh`** |
 
 Diagnosa cepat:
@@ -867,7 +869,7 @@ Google Sign-In checklist:
 | Sertifikat Caddy gagal | DNS ke IP VPS? Proxy Cloudflare abu-abu? Port 80 terbuka? |
 | Web 502 / `web:3003 connection refused` | Web listen port salah — pastikan compose override `PORT=3003` untuk service web |
 | Browser hit `localhost:3003/api` | Rebuild web setelah fix `NEXT_PUBLIC_*` (di-bake saat build) |
-| Login web: email/password salah, curl API OK | Web masih mode dummy. Set `NEXT_PUBLIC_DATA_SOURCE=api`, pastikan ada di Dockerfile/compose build args, lalu rebuild web `--no-cache` |
+| Login web: email/password salah, curl API OK | Password akun tidak sama dengan yang diuji lewat curl, atau sesi web belum sampai ke API. Cek `API_KEY` web dan akun seed. |
 | Tombol Google “belum dikonfigurasi” padahal env sudah diisi | `NEXT_PUBLIC_*` belum ter-bake. Jalankan `./scripts/check-public-env.sh` lalu `./scripts/apply-dev-env.sh`. Pastikan key ada di `compose.yaml` `web.build.args` |
 | `printenv` di web ada `NEXT_PUBLIC_*` tapi tombol tetap disabled | Runtime env ≠ bake. Next memakai nilai saat **build**. Rebuild wajib |
 | Login web: layanan tidak tersedia | `API_KEY` web masih placeholder / tidak match service client di DB |
