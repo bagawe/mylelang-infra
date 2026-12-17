@@ -71,7 +71,7 @@ Ini jalur default kalau VPS lama tidak bisa diakses. Database, upload, dan serti
 11. **Cek.** `curl -I https://dev.mylelang.id` dan `curl -s https://api.dev.mylelang.id/api/v1/health/live`.
 12. **GitHub Actions.** Di repo backend dan web, perbarui secret `DEV_SSH_HOST` (IP baru), `DEV_SSH_USER`, `DEV_SSH_KEY` (isi private key `mylelang-dev-vps`), `DEV_SSH_PORT`. User itu harus sudah di group `docker`.
 13. **Backup.** Cron `scripts/pg-backup.sh` (README bagian I). Dump hanya hidup 7 hari di disk VPS; salin berkala ke luar VPS kalau datanya perlu selamat dari mesin mati.
-14. **Tailscale** menyusul kalau Postgres/MinIO perlu dibuka dari laptop. Situs publik tidak menunggu langkah ini.
+14. **Tailscale** menyusul kalau Postgres/MinIO perlu dibuka dari laptop. Situs publik tidak menunggu langkah ini. Dozzle (log container) ikut `TAILSCALE_IP:8080`. Sebelum Tailscale terpasang, itu `127.0.0.1:8080` dan dibuka lewat SSH tunnel. `dozzle/users.yml` dibuat di VPS, tidak di-commit.
 15. Stack di VPS lama jangan dinyalakan lagi selama DNS sudah pindah. Dua mesin pada domain yang sama berebut sertifikat.
 
 ## Pindah dengan data
